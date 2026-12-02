@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Number Path</title>
+  <link rel="stylesheet" href="style.css">
+  <style>:root { --bg: #2b1d14; --accent: #e8833a; }</style>
+</head>
+<body>
+  <main id="game-container">
+    <canvas id="game" aria-label="Number Path game area"></canvas>
+
+    <div class="topbar">
+      <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause"></button>
+      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute"></button>
+    </div>
+
+    <!-- Menu / pausa / fine partita -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-content">
+        <h1 id="overlay-title"></h1>
+        <p id="overlay-text"></p>
+        <div id="overlay-choices"></div>
+        <div id="overlay-buttons"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Percorsi SEMPRE relativi: il gioco viene pubblicato in /<nome-repo>/play/ -->
+  <script>window.PP_INFO = {"howToPlay": "Start on 1 and drag through adjacent squares. Pass the numbers in order, fill every square and finish on the last number. Drag backwards or tap the line to undo.", "controls": [{"input": "Drag / Arrow keys", "action": "Draw the line"}, {"input": "Tap the line / Backspace", "action": "Cut it back"}, {"input": "Hint button / H", "action": "Reveal the next squares"}, {"input": "Esc / P", "action": "Pause"}], "tips": ["Corners and edges have fewer exits: plan how you will reach them early.", "A square with only one free neighbour must be the end of the line.", "Look at the gap between two numbers and count how many squares the line needs to cover.", "Avoid cutting off a pocket of squares that you can never come back to."]};</script>
+  <script src="kit.js"></script>
+  <script src="art.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
