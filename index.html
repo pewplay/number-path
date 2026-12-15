@@ -1,36 +1,140 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2b1d14">
   <title>Number Path</title>
+  <script src="ui/pewplay-theme.js"></script>
+  <link rel="stylesheet" href="ui/pewplay-ui.css">
   <link rel="stylesheet" href="style.css">
-  <style>:root { --bg: #2b1d14; --accent: #e8833a; }</style>
 </head>
 <body>
-  <main id="game-container">
-    <canvas id="game" aria-label="Number Path game area"></canvas>
+  <!-- Original PewPlay mark: enamel ribbon through numbered stones on paper tiles. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-path" viewBox="0 0 100 100">
+        <rect width="100" height="100" rx="20" fill="#2b1d14"/>
+        <rect x="10" y="10" width="80" height="80" rx="10" fill="#8a5530"/>
+        <g fill="#efe2c6">
+          <rect x="15" y="15" width="15" height="15" rx="3"/><rect x="33" y="15" width="15" height="15" rx="3"/><rect x="51" y="15" width="15" height="15" rx="3"/><rect x="69" y="15" width="15" height="15" rx="3"/>
+          <rect x="15" y="33" width="15" height="15" rx="3"/><rect x="33" y="33" width="15" height="15" rx="3"/><rect x="51" y="33" width="15" height="15" rx="3"/><rect x="69" y="33" width="15" height="15" rx="3"/>
+          <rect x="15" y="51" width="15" height="15" rx="3"/><rect x="33" y="51" width="15" height="15" rx="3"/><rect x="51" y="51" width="15" height="15" rx="3"/><rect x="69" y="51" width="15" height="15" rx="3"/>
+          <rect x="15" y="69" width="15" height="15" rx="3"/><rect x="33" y="69" width="15" height="15" rx="3"/><rect x="51" y="69" width="15" height="15" rx="3"/><rect x="69" y="69" width="15" height="15" rx="3"/>
+        </g>
+        <path d="M22 22 H76 V40 H40 V58 H22 V76 H58 V58 H76" fill="none" stroke="#d8602a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="22" cy="22" r="8" fill="#16100c"/><text x="22" y="26" font-size="10" font-weight="900" fill="#f4ead8" text-anchor="middle">1</text>
+        <circle cx="76" cy="58" r="8" fill="#16100c"/><text x="76" y="62" font-size="10" font-weight="900" fill="#f4ead8" text-anchor="middle">2</text>
+      </symbol>
+    </defs>
+  </svg>
 
-    <div class="topbar">
-      <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause"></button>
-      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute"></button>
+  <main id="app">
+    <canvas id="game" role="img" aria-label="Wooden tray of paper tiles with black numbered stones. Drag from 1 through every number in order, filling every square exactly once."></canvas>
+    <p id="sr-status" class="sr-only" aria-live="polite"></p>
+
+    <div id="hud" class="hidden">
+      <span id="hud-puzzle" class="chip">Small · Puzzle 1</span>
+      <span id="hud-time" class="chip">0:00</span>
+      <span id="hud-cells" class="chip">0/25 cells</span>
+      <span id="hud-next" class="chip">Next ● 1</span>
     </div>
 
-    <!-- Menu / pausa / fine partita -->
-    <div id="overlay" class="overlay">
-      <div class="overlay-content">
-        <h1 id="overlay-title"></h1>
-        <p id="overlay-text"></p>
-        <div id="overlay-choices"></div>
-        <div id="overlay-buttons"></div>
+    <div id="corner" class="hidden">
+      <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+      </button>
+      <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <p id="msg" class="hidden" role="status"></p>
+
+    <div id="actions" class="hidden">
+      <button id="btn-undo" class="act-btn" type="button">↩ Undo</button>
+      <button id="btn-hint" class="act-btn primary" type="button">★ Hint</button>
+      <button id="btn-reset" class="act-btn" type="button">Reset</button>
+    </div>
+    <p id="keys-hint" class="hidden">Drag or ←↑↓→ draw · tap the line to cut it · H hint · Esc pause</p>
+
+    <section id="start" class="pp-start" aria-labelledby="start-title">
+      <div class="pp-start-inner">
+        <header class="pp-start-head">
+          <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-path"/></svg>
+          <div>
+            <h1 id="start-title" class="pp-start-title">Number Path</h1>
+            <p class="pp-start-lead">Draw one enamel line from <strong>1</strong> through every number in order and fill the whole tray — no crossing, no skipping. 56 puzzles, each with exactly one solution — plus Endless ∞, fresh generated puzzles forever.</p>
+          </div>
+        </header>
+
+        <button id="btn-continue" class="pp-btn primary hidden" type="button">Continue puzzle</button>
+
+        <div class="pp-modes">
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#2b1d14"/><rect x="45" y="8" width="70" height="74" rx="8" fill="#8a5530"/><g fill="#efe2c6"><rect x="50" y="13" width="17" height="17" rx="3"/><rect x="71" y="13" width="17" height="17" rx="3"/><rect x="92" y="13" width="17" height="17" rx="3"/><rect x="50" y="34" width="17" height="17" rx="3"/><rect x="71" y="34" width="17" height="17" rx="3"/><rect x="92" y="34" width="17" height="17" rx="3"/><rect x="50" y="55" width="17" height="17" rx="3"/><rect x="71" y="55" width="17" height="17" rx="3"/><rect x="92" y="55" width="17" height="17" rx="3"/></g><path d="M58 21 H100 V42 H79 V63 H58" fill="none" stroke="#d8602a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="58" cy="21" r="8" fill="#16100c"/><text x="58" y="25" font-size="10" font-weight="900" fill="#f4ead8" text-anchor="middle">1</text><circle cx="58" cy="63" r="8" fill="#16100c"/><text x="58" y="67" font-size="10" font-weight="900" fill="#f4ead8" text-anchor="middle">2</text></svg>
+            <h2 class="pp-mode-title">● Small</h2>
+            <p class="pp-mode-text">5×5 grids with plenty of numbers. <span id="badge-0"></span></p>
+            <button id="btn-pack-0" class="pp-btn primary" type="button">Play Small</button>
+          </article>
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#2b1d14"/><rect x="42" y="6" width="76" height="78" rx="8" fill="#8a5530"/><g fill="#efe2c6"><rect x="47" y="11" width="14" height="14" rx="3"/><rect x="64" y="11" width="14" height="14" rx="3"/><rect x="81" y="11" width="14" height="14" rx="3"/><rect x="98" y="11" width="14" height="14" rx="3"/><rect x="47" y="28" width="14" height="14" rx="3"/><rect x="64" y="28" width="14" height="14" rx="3"/><rect x="81" y="28" width="14" height="14" rx="3"/><rect x="98" y="28" width="14" height="14" rx="3"/><rect x="47" y="45" width="14" height="14" rx="3"/><rect x="64" y="45" width="14" height="14" rx="3"/><rect x="81" y="45" width="14" height="14" rx="3"/><rect x="98" y="45" width="14" height="14" rx="3"/><rect x="47" y="62" width="14" height="14" rx="3"/><rect x="64" y="62" width="14" height="14" rx="3"/><rect x="81" y="62" width="14" height="14" rx="3"/><rect x="98" y="62" width="14" height="14" rx="3"/></g><path d="M54 18 H105 V35 H71 V52 H54 V69 H88" fill="none" stroke="#d8602a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="54" cy="18" r="7.5" fill="#16100c"/><text x="54" y="22" font-size="9" font-weight="900" fill="#f4ead8" text-anchor="middle">1</text><circle cx="88" cy="69" r="7.5" fill="#16100c"/><text x="88" y="73" font-size="9" font-weight="900" fill="#f4ead8" text-anchor="middle">3</text></svg>
+            <h2 class="pp-mode-title">■ Medium</h2>
+            <p class="pp-mode-text">6×6 grids, longer lines to plan. <span id="badge-1"></span></p>
+            <button id="btn-pack-1" class="pp-btn primary" type="button">Play Medium</button>
+          </article>
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#1d130c"/><rect x="42" y="6" width="76" height="78" rx="8" fill="#6a4024"/><g fill="#e6d5b4"><rect x="47" y="11" width="14" height="14" rx="3"/><rect x="64" y="11" width="14" height="14" rx="3"/><rect x="81" y="11" width="14" height="14" rx="3"/><rect x="98" y="11" width="14" height="14" rx="3"/><rect x="47" y="28" width="14" height="14" rx="3"/><rect x="64" y="28" width="14" height="14" rx="3"/><rect x="81" y="28" width="14" height="14" rx="3"/><rect x="98" y="28" width="14" height="14" rx="3"/><rect x="47" y="45" width="14" height="14" rx="3"/><rect x="64" y="45" width="14" height="14" rx="3"/><rect x="81" y="45" width="14" height="14" rx="3"/><rect x="98" y="45" width="14" height="14" rx="3"/><rect x="47" y="62" width="14" height="14" rx="3"/><rect x="64" y="62" width="14" height="14" rx="3"/><rect x="81" y="62" width="14" height="14" rx="3"/><rect x="98" y="62" width="14" height="14" rx="3"/></g><path d="M54 69 V18 H105 V69 H71" fill="none" stroke="#c24e22" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 9"/><circle cx="54" cy="69" r="7.5" fill="#16100c"/><text x="54" y="73" font-size="9" font-weight="900" fill="#f4ead8" text-anchor="middle">1</text><circle cx="105" cy="18" r="7.5" fill="#16100c"/><text x="105" y="22" font-size="9" font-weight="900" fill="#f4ead8" text-anchor="middle">2</text></svg>
+            <h2 class="pp-mode-title">▲ Tricky</h2>
+            <p class="pp-mode-text">6×6 with fewer numbers to guide you. <span id="badge-2"></span></p>
+            <button id="btn-pack-2" class="pp-btn primary" type="button">Play Tricky</button>
+          </article>
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#241610"/><rect x="42" y="6" width="76" height="78" rx="8" fill="#8a5530"/><g fill="#efe2c6"><rect x="47" y="11" width="14" height="14" rx="3"/><rect x="64" y="11" width="14" height="14" rx="3"/><rect x="81" y="11" width="14" height="14" rx="3"/><rect x="98" y="11" width="14" height="14" rx="3"/><rect x="47" y="28" width="14" height="14" rx="3"/><rect x="64" y="28" width="14" height="14" rx="3"/><rect x="81" y="28" width="14" height="14" rx="3"/><rect x="98" y="28" width="14" height="14" rx="3"/><rect x="47" y="45" width="14" height="14" rx="3"/><rect x="64" y="45" width="14" height="14" rx="3"/><rect x="81" y="45" width="14" height="14" rx="3"/><rect x="98" y="45" width="14" height="14" rx="3"/><rect x="47" y="62" width="14" height="14" rx="3"/><rect x="64" y="62" width="14" height="14" rx="3"/><rect x="81" y="62" width="14" height="14" rx="3"/><rect x="98" y="62" width="14" height="14" rx="3"/></g><path d="M54 18 H105 V52 H71 V69 H105" fill="none" stroke="#e8833a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="54" cy="18" r="7.5" fill="#16100c"/><text x="54" y="22" font-size="9" font-weight="900" fill="#f4ead8" text-anchor="middle">1</text><circle cx="105" cy="69" r="7.5" fill="#16100c"/><text x="105" y="73" font-size="9" font-weight="900" fill="#f4ead8" text-anchor="middle">∞</text></svg>
+            <h2 class="pp-mode-title">◆ Endless ∞</h2>
+            <p class="pp-mode-text">Fresh generated puzzles, bigger trays, one solution each. <span id="badge-endless"></span></p>
+            <button id="btn-endless" class="pp-btn primary" type="button">Play Endless ∞</button>
+            <button id="btn-endless-new" class="pp-btn hidden" type="button">New Endless run</button>
+          </article>
+        </div>
+
+        <button id="btn-puzzles" class="pp-btn" type="button">Choose a puzzle…</button>
+        <p id="record" class="pp-start-foot"></p>
+      </div>
+    </section>
+
+    <div id="picker" class="pp-overlay hidden">
+      <div class="pp-panel picker-panel" role="dialog" aria-labelledby="picker-title">
+        <div class="pp-head">
+          <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-path"/></svg>
+          <div id="picker-eyebrow" class="pp-eyebrow">56 puzzles · one solution each</div>
+          <h1 id="picker-title" class="pp-title">Choose a puzzle</h1>
+        </div>
+        <div id="picker-tabs" role="tablist" aria-label="Pack"></div>
+        <div id="picker-grid"></div>
+        <div class="pp-actions">
+          <button id="picker-close" class="pp-btn" type="button">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="overlay" class="pp-overlay hidden">
+      <div class="pp-panel" role="dialog" aria-labelledby="ov-name">
+        <div class="pp-head">
+          <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-path"/></svg>
+          <div id="ov-title" class="pp-eyebrow"></div>
+          <h1 id="ov-name" class="pp-title">Number Path</h1>
+        </div>
+        <p id="ov-text" class="pp-text"></p>
+        <div id="actions" class="pp-actions">
+          <button id="ov-primary" class="pp-btn primary" type="button">Resume</button>
+          <button id="ov-secondary" class="pp-btn" type="button">Restart puzzle</button>
+          <button id="ov-menu" class="pp-btn" type="button">Main menu</button>
+        </div>
       </div>
     </div>
   </main>
 
-  <!-- Percorsi SEMPRE relativi: il gioco viene pubblicato in /<nome-repo>/play/ -->
-  <script>window.PP_INFO = {"howToPlay": "Start on 1 and drag through adjacent squares. Pass the numbers in order, fill every square and finish on the last number. Drag backwards or tap the line to undo.", "controls": [{"input": "Drag / Arrow keys", "action": "Draw the line"}, {"input": "Tap the line / Backspace", "action": "Cut it back"}, {"input": "Hint button / H", "action": "Reveal the next squares"}, {"input": "Esc / P", "action": "Pause"}], "tips": ["Corners and edges have fewer exits: plan how you will reach them early.", "A square with only one free neighbour must be the end of the line.", "Look at the gap between two numbers and count how many squares the line needs to cover.", "Avoid cutting off a pocket of squares that you can never come back to."]};</script>
-  <script src="kit.js"></script>
-  <script src="art.js"></script>
   <script src="levels.js"></script>
   <script src="game.js"></script>
 </body>
