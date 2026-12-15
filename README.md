@@ -2,11 +2,11 @@
 
 ▶ **[Play Number Path on PewPlay](https://www.pewplay.com/number-path/)** — free, in your browser, no download.
 
-Draw one line from 1 through every number in order and fill the whole grid. A free one-stroke logic puzzle with 56 levels, in your browser.
+Draw one line from 1 through every number in order and fill the whole grid. 56 puzzles plus Endless generated trays, free in your browser.
 
 ## How to play
 
-Start on 1 and drag through adjacent squares. Pass the numbers in order, fill every square and finish on the last number. Drag backwards or tap the line to undo.
+Start on 1 and drag through adjacent squares. Pass the numbers in order, fill every square and finish on the last number. Drag backwards or tap the line to undo. In Endless, solve generated trays one after another for a growing score.
 
 | Input | Action |
 |---|---|

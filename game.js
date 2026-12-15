@@ -14,6 +14,12 @@
 //  autosave esatto, pausa vera congelata e automatica, mosse
 //  invalide spiegate, pointer capture e pointercancel, aria-live.
 //  Niente piu' kit.js/art.js: disegno e suoni WebAudio qui dentro.
+//  15/12/2026: Endless ∞ dal menu (regola modalita' infinita):
+//  puzzle generati proceduralmente (cammino hamiltoniano + numeri
+//  ridotti finche' il solver conferma soluzione unica), vassoi
+//  5x5 -> 6x6 -> 7x7 e meno numeri man mano, punteggio cumulativo,
+//  best e autosave separati (endlessBest/endlessSave), campagna e
+//  vecchie chiavi intatte.
 // ================================================================
 (function () {
   'use strict';
@@ -97,9 +103,11 @@
   var pickerPack = pack;
   var state = 'menu'; // menu | playing | paused | won | shot
   var G = null, geo = { cs: 60, x: 0, y: 0, bw: 300 };
+  var endless = false, runNo = 1, runScore = 0, runSeed = 1;
   var W = 0, H = 0, msgTimer = 0, saveClock = 0;
 
   function load(p, i) {
+    endless = false;
     pack = p;
     var L = PACKS[p].lv[i], n = PACKS[p].n;
     var clueAt = {};
@@ -120,6 +128,12 @@
   }
   function autosave() {
     if (!G || state === 'menu' || state === 'shot') return;
+    if (endless) {
+      // a puzzle vinto il salvataggio punta gia' al prossimo (checkWin)
+      if (!G.won) store.set('endlessSave', { seed: runSeed, no: runNo, score: runScore,
+        path: G.path.slice(), t: Math.round(G.t * 10) / 10, moves: G.moves, hints: G.hints });
+      return;
+    }
     if (G.won) { store.del('save'); return; }
     store.set('save', { pack: pack, idx: G.idx, path: G.path.slice(),
                         t: Math.round(G.t * 10) / 10, moves: G.moves, hints: G.hints });
@@ -128,6 +142,176 @@
     var s = store.get('save', null);
     if (!s || !PACKS[s.pack] || !PACKS[s.pack].lv[s.idx] || !Array.isArray(s.path)) return null;
     return s;
+  }
+
+
+  // ── Endless ∞: generatore con soluzione unica verificata ──
+  function nbOf(n) {
+    var nb = [];
+    for (var c = 0; c < n * n; c++) {
+      var r = c / n | 0, col = c % n, a = [];
+      if (r > 0) a.push(c - n);
+      if (r < n - 1) a.push(c + n);
+      if (col > 0) a.push(c - 1);
+      if (col < n - 1) a.push(c + 1);
+      nb.push(a);
+    }
+    return nb;
+  }
+  function hamPath(n, rand) {
+    // serpente + mosse backbite: resta sempre un cammino hamiltoniano
+    var p = [], N = n * n, nb = nbOf(n), pos = new Array(N);
+    for (var r = 0; r < n; r++) {
+      if (r % 2 === 0) for (var c = 0; c < n; c++) p.push(r * n + c);
+      else for (var c2 = n - 1; c2 >= 0; c2--) p.push(r * n + c2);
+    }
+    function reindex() { for (var i = 0; i < N; i++) pos[p[i]] = i; }
+    reindex();
+    for (var it = 0; it < N * 30; it++) {
+      var first = rand() < 0.5, end = first ? p[0] : p[N - 1];
+      var opts = nb[end].filter(function (x) { return first ? pos[x] > 1 : pos[x] < N - 2; });
+      if (!opts.length) continue;
+      var i = pos[opts[(rand() * opts.length) | 0]];
+      var seg = first ? p.slice(0, i) : p.slice(i + 1);
+      seg.reverse();
+      p = first ? seg.concat(p.slice(i)) : p.slice(0, i + 1).concat(seg);
+      reindex();
+    }
+    return p;
+  }
+  function countSolutions(n, clues, cap, budget) {
+    var N = n * n, nb = nbOf(n), clueAt = {};
+    clues.forEach(function (c, k) { clueAt[c] = k; });
+    var used = new Uint8Array(N), path = [], sols = 0, nodes = 0;
+    var start = clues[0], last = clues[clues.length - 1];
+    function prune(head) {
+      var total = 0, s = -1, i, j;
+      for (i = 0; i < N; i++) if (!used[i]) { total++; if (s < 0) s = i; }
+      if (!total) return true;
+      var seen = new Uint8Array(N), stack = [s], cnt = 0;
+      seen[s] = 1;
+      while (stack.length) {
+        var c = stack.pop(); cnt++;
+        for (j = 0; j < nb[c].length; j++) {
+          var d = nb[c][j];
+          if (!used[d] && !seen[d]) { seen[d] = 1; stack.push(d); }
+        }
+      }
+      if (cnt !== total) return false;
+      for (i = 0; i < N; i++) {
+        if (used[i] || i === last) continue;
+        var deg = 0, adjHead = false;
+        for (j = 0; j < nb[i].length; j++) {
+          var d2 = nb[i][j];
+          if (!used[d2]) deg++;
+          else if (d2 === head) adjHead = true;
+        }
+        if (deg === 0 && !adjHead) return false;
+        if (deg === 1 && !adjHead) return false;
+      }
+      return true;
+    }
+    function dfs(c, nextK) {
+      if (sols >= cap || nodes > budget) return;
+      nodes++;
+      if (path.length === N) { if (c === last) sols++; return; }
+      var opts = [], j;
+      for (j = 0; j < nb[c].length; j++) {
+        var d = nb[c][j];
+        if (used[d]) continue;
+        if (d in clueAt && clueAt[d] !== nextK) continue;
+        if (d === last && path.length < N - 1) continue;
+        opts.push(d);
+      }
+      opts.sort(function (a, b) {
+        function deg(x) { var k = 0; for (var q = 0; q < nb[x].length; q++) if (!used[nb[x][q]]) k++; return k; }
+        return deg(a) - deg(b);
+      });
+      for (j = 0; j < opts.length; j++) {
+        var d3 = opts[j];
+        used[d3] = 1; path.push(d3);
+        if (prune(d3)) dfs(d3, nextK + ((d3 in clueAt) ? 1 : 0));
+        path.pop(); used[d3] = 0;
+        if (sols >= cap || nodes > budget) return;
+      }
+    }
+    used[start] = 1; path.push(start);
+    dfs(start, 1);
+    return { sols: sols, nodes: nodes, over: nodes > budget };
+  }
+  function genPuzzle(n, targetClues, seed) {
+    var rand = rng(seed), p = hamPath(n, rand), N = n * n;
+    var idxSet = { 0: 1 }; idxSet[N - 1] = 1;
+    var step = Math.max(2, Math.floor(N / (targetClues * 2)));
+    for (var i = step; i < N - 1; i += step) idxSet[i] = 1;
+    var idxs = Object.keys(idxSet).map(Number).sort(function (a, b) { return a - b; });
+    function cluesOf(ix) { return ix.map(function (i) { return p[i]; }); }
+    var guard = 0;
+    while (guard++ < 40) {
+      var r = countSolutions(n, cluesOf(idxs), 2, 200000);
+      if (r.sols === 1 && !r.over) break;
+      var bestGap = 0, at = -1;
+      for (var q = 0; q < idxs.length - 1; q++) {
+        var g = idxs[q + 1] - idxs[q];
+        if (g > bestGap) { bestGap = g; at = q; }
+      }
+      if (bestGap <= 1) break;
+      idxs.splice(at + 1, 0, (idxs[at] + idxs[at + 1]) >> 1);
+    }
+    var order = idxs.slice(1, -1);
+    for (var s2 = order.length - 1; s2 > 0; s2--) {
+      var j = (rand() * (s2 + 1)) | 0, t = order[s2];
+      order[s2] = order[j]; order[j] = t;
+    }
+    for (var oi = 0; oi < order.length && idxs.length > targetClues; oi++) {
+      var cand = idxs.filter(function (x) { return x !== order[oi]; });
+      var r2 = countSolutions(n, cluesOf(cand), 2, 200000);
+      if (r2.sols === 1 && !r2.over) idxs = cand;
+    }
+    return { n: n, c: cluesOf(idxs), p: p };
+  }
+  function endlessSpec(no) {
+    if (no <= 2) return { n: 5, clues: 9 };
+    if (no <= 5) return { n: 6, clues: 11 - no };       // 8..6 target
+    if (no <= 9) return { n: 6, clues: 7 };
+    return { n: 7, clues: Math.max(8, 13 - ((no - 10) >> 1)) };
+  }
+  function loadEndless(no) {
+    endless = true;
+    runNo = no;
+    var spec = endlessSpec(no);
+    var L = genPuzzle(spec.n, spec.clues, (runSeed ^ Math.imul(no, 2654435761)) >>> 0);
+    var clueAt = {};
+    L.c.forEach(function (c, k) { clueAt[c] = k; });
+    G = { idx: no - 1, n: L.n, N: L.n * L.n, clues: L.c, sol: L.p, clueAt: clueAt,
+          path: [], drag: false, dragId: null, t: 0, moves: 0, hints: 0,
+          won: false, winT: 0, flash: 0, shown: false, newBest: false, points: 0 };
+  }
+  function readEndlessSave() {
+    var s = store.get('endlessSave', null);
+    if (!s || !s.no || !Array.isArray(s.path)) return null;
+    return s;
+  }
+  function beginEndless(restored) {
+    if (restored) {
+      runSeed = restored.seed >>> 0;
+      runScore = restored.score | 0;
+      loadEndless(restored.no | 0);
+      G.path = restored.path.filter(function (c) { return c >= 0 && c < G.N; });
+      G.t = restored.t || 0; G.moves = restored.moves || 0; G.hints = restored.hints || 0;
+    } else {
+      runSeed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0;
+      runScore = 0;
+      loadEndless(1);
+    }
+    state = 'playing';
+    startEl.classList.add('hidden');
+    pickerEl.classList.add('hidden');
+    overlayEl.classList.add('hidden');
+    showGameUi(true);
+    updateHud(); autosave();
+    announce('Endless puzzle ' + runNo + ', ' + G.n + ' by ' + G.n +
+      ' tray, score ' + runScore + '. Start on number 1.');
   }
 
   // ── regole (originali) ──
@@ -194,6 +378,18 @@
     if (G.path.length !== G.N) return;
     if (G.path[G.N - 1] !== G.clues[G.clues.length - 1]) return;
     G.won = true; G.winT = 0; G.drag = false; sfx.win();
+    if (endless) {
+      G.points = Math.max(50, G.N * 10 - G.hints * 30);
+      runScore += G.points;
+      var eb = store.get('endlessBest', null);
+      G.newBest = !eb || runScore > eb.score;
+      if (G.newBest) store.set('endlessBest', { score: runScore, puzzles: runNo });
+      store.set('endlessSave', { seed: runSeed, no: runNo + 1, score: runScore,
+                                 path: [], t: 0, moves: 0, hints: 0 });
+      announce('Endless puzzle ' + runNo + ' solved. +' + G.points +
+        ' points, score ' + runScore + '.');
+      return;
+    }
     var solved = store.get('solved' + pack, []);
     if (solved.indexOf(G.idx) < 0) { solved.push(G.idx); store.set('solved' + pack, solved); }
     store.set('total', store.get('total', 0) + 1);
@@ -233,7 +429,9 @@
   }
   function updateHud() {
     if (!G) return;
-    $('hud-puzzle').textContent = MARKS[pack] + ' ' + PACKS[pack].name + ' · Puzzle ' + (G.idx + 1);
+    $('hud-puzzle').textContent = endless
+      ? '◆ Endless ∞ · Puzzle ' + runNo + ' · ' + runScore + ' pts'
+      : MARKS[pack] + ' ' + PACKS[pack].name + ' · Puzzle ' + (G.idx + 1);
     $('hud-time').textContent = '◷ ' + fmt(G.t);
     $('hud-cells').textContent = G.path.length + '/' + G.N + ' cells';
     var nc = nextClue();
@@ -252,10 +450,19 @@
         ' · ' + s.path.length + '/' + (PACKS[s.pack].n * PACKS[s.pack].n) + ' cells · ' + fmt(s.t || 0);
       btn.classList.remove('hidden');
     } else btn.classList.add('hidden');
+    var eb = store.get('endlessBest', null), es = readEndlessSave();
+    $('badge-endless').textContent = eb
+      ? 'Best run ' + eb.score + ' pts · ' + eb.puzzles + ' puzzles.'
+      : 'How far can you get?';
+    $('btn-endless').textContent = es
+      ? 'Continue Endless ∞ · Puzzle ' + es.no + ' · ' + es.score + ' pts'
+      : 'Play Endless ∞';
+    $('btn-endless-new').classList.toggle('hidden', !es);
     var total = store.get('total', 0);
-    $('record').textContent = total
+    $('record').textContent = (total
       ? 'Solved ' + total + ' puzzle' + (total === 1 ? '' : 's') + ' so far · 56 in all, one solution each'
-      : 'Drag back over the line to erase · tap it to cut it there';
+      : 'Drag back over the line to erase · tap it to cut it there') +
+      (eb ? ' · Endless best ' + eb.score + ' pts' : '');
   }
   function showGameUi(on) {
     [hudEl, cornerEl, actionsEl, keysHint].forEach(function (el) {
@@ -291,9 +498,12 @@
     if (state !== 'playing') return;
     state = 'paused'; G.drag = false; autosave();
     $('ov-title').textContent = 'Paused';
-    $('ov-name').textContent = PACKS[pack].name + ' · Puzzle ' + (G.idx + 1);
+    $('ov-name').textContent = endless
+      ? '◆ Endless ∞ · Puzzle ' + runNo
+      : PACKS[pack].name + ' · Puzzle ' + (G.idx + 1);
     $('ov-text').textContent = G.path.length + '/' + G.N + ' cells · ' + fmt(G.t) +
       ' · ' + G.hints + ' hint' + (G.hints === 1 ? '' : 's') +
+      (endless ? ' · score ' + runScore + ' pts' : '') +
       '. The clock is stopped.';
     $('ov-primary').textContent = 'Resume';
     $('ov-secondary').textContent = 'Restart puzzle';
@@ -307,6 +517,22 @@
   }
   function finish() {
     G.shown = true; state = 'won';
+    if (endless) {
+      var eb = store.get('endlessBest', null);
+      $('ov-title').textContent = '◆ Endless ∞ · ' + G.n + '×' + G.n + ' tray';
+      $('ov-name').textContent = 'Puzzle ' + runNo + ' solved! ✓ +' + G.points;
+      $('ov-text').textContent = 'Score ' + runScore + ' pts' +
+        (G.newBest ? ' — new best run!' : eb ? ' · best ' + eb.score + ' pts' : '') +
+        ' · time ' + fmt(G.t) + ' · ' + G.hints + ' hint' +
+        (G.hints === 1 ? '' : 's') + '. Next tray: ' +
+        endlessSpec(runNo + 1).n + '×' + endlessSpec(runNo + 1).n + '.';
+      $('ov-primary').textContent = 'Next puzzle ∞';
+      $('ov-secondary').textContent = 'Main menu';
+      overlayEl.classList.remove('hidden');
+      $('ov-primary').focus();
+      refreshStart();
+      return;
+    }
     var L = PACKS[pack].lv.length, solved = store.get('solved' + pack, []);
     var next = null;
     for (var k = 1; k <= L; k++) {
@@ -617,6 +843,12 @@
     var s = readSave();
     if (s) { audio(); begin(s.pack, s.idx, s); }
   });
+  $('btn-endless').addEventListener('click', function () {
+    audio(); beginEndless(readEndlessSave());
+  });
+  $('btn-endless-new').addEventListener('click', function () {
+    audio(); store.del('endlessSave'); beginEndless(null);
+  });
   $('btn-puzzles').addEventListener('click', function () {
     pickerPack = pack; renderPicker();
     pickerEl.classList.remove('hidden');
@@ -633,9 +865,28 @@
   $('btn-reset').addEventListener('click', reset);
   $('ov-primary').addEventListener('click', function () {
     if (state === 'paused') resume();
+    else if (state === 'won' && endless) {
+      audio();
+      loadEndless(runNo + 1);
+      state = 'playing';
+      overlayEl.classList.add('hidden');
+      updateHud(); autosave();
+      announce('Endless puzzle ' + runNo + ', ' + G.n + ' by ' + G.n +
+        ' tray, score ' + runScore + '. Start on number 1.');
+    }
     else if (state === 'won') begin(pack, parseInt($('ov-primary').dataset.next || G.idx, 10), null);
   });
-  $('ov-secondary').addEventListener('click', function () { begin(pack, G.idx, null); });
+  $('ov-secondary').addEventListener('click', function () {
+    if (endless && state === 'won') { toMenu(); return; }
+    if (endless) {
+      loadEndless(runNo);
+      state = 'playing';
+      overlayEl.classList.add('hidden');
+      updateHud(); autosave();
+      return;
+    }
+    begin(pack, G.idx, null);
+  });
   $('ov-menu').addEventListener('click', toMenu);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && state === 'playing' && !G.won) pause();
@@ -693,9 +944,15 @@
     state: function () {
       return { state: state, pack: pack, idx: G.idx, n: G.n, N: G.N,
                path: G.path.slice(), t: G.t, hints: G.hints, moves: G.moves,
-               won: G.won, next: nextClue() + 1 };
+               won: G.won, next: nextClue() + 1, clues: G.clues.slice(),
+               endless: endless, runNo: runNo, runScore: runScore };
     },
     sol: function () { return G.sol.slice(); },
+    gen: function (n, target, seed) {
+      var g = genPuzzle(n, target, seed);
+      var v = countSolutions(n, g.c, 2, 500000);
+      return { n: n, clues: g.c, sol: g.p, sols: v.sols, over: v.over };
+    },
     geo: function () { return { x: geo.x, y: geo.y, cs: geo.cs, bw: geo.bw }; },
     arrange: function (n) {
       var p = n - 1;

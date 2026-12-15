@@ -1,9 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "Number Path",
-  "description": "Draw one line from 1 through every number in order and fill the whole grid. A free one-stroke logic puzzle with 56 levels, in your browser.",
-  "about": "Number Path is a calm one-stroke logic puzzle. The grid sits in a wooden tray of pressed paper tiles, a few of them marked with black numbered stones. Your job is to draw a single line that starts on 1, visits 2, 3, 4 and every other number in order, and ends on the last number after passing through every square exactly once.\n\nThe line follows your finger or mouse as a glossy enamel ribbon that slowly changes colour from start to finish. Drag back over it to erase, tap any part of it to cut it there, or use Undo for one step at a time. If you get stuck, Hint keeps the correct part of your line and adds the next few squares.\n\nThere are 56 hand-checked puzzles in three packs: Small 5x5 grids with plenty of numbers, Medium 6x6 grids, and Tricky 6x6 grids where fewer numbers guide the way. Your time is kept for each puzzle, every puzzle has exactly one solution, and your line is saved automatically so you can continue where you left off. A puzzle picker shows what you have solved and your best times.",
-  "howToPlay": "Start on 1 and drag through adjacent squares. Pass the numbers in order, fill every square and finish on the last number. Drag backwards or tap the line to undo.",
+  "description": "Draw one line from 1 through every number in order and fill the whole grid. 56 puzzles plus Endless generated trays, free in your browser.",
+  "about": "Number Path is a calm one-stroke logic puzzle. The grid sits in a wooden tray of pressed paper tiles, a few of them marked with black numbered stones. Your job is to draw a single line that starts on 1, visits 2, 3, 4 and every other number in order, and ends on the last number after passing through every square exactly once.\n\nThe line follows your finger or mouse as a glossy enamel ribbon that slowly changes colour from start to finish. Drag back over it to erase, tap any part of it to cut it there, or use Undo for one step at a time. If you get stuck, Hint keeps the correct part of your line and adds the next few squares.\n\nThere are 56 hand-checked puzzles in three packs: Small 5x5 grids with plenty of numbers, Medium 6x6 grids, and Tricky 6x6 grids where fewer numbers guide the way. Your time is kept for each puzzle, every puzzle has exactly one solution, and your line is saved automatically so you can continue where you left off. A puzzle picker shows what you have solved and your best times.\n\nFinished all 56? Endless mode generates a fresh tray every time, growing from 5x5 to 6x6 to 7x7 with fewer numbers to guide you. Every generated puzzle is checked by a solver and has exactly one solution. Solve tray after tray, build your score and chase your best run.",
+  "howToPlay": "Start on 1 and drag through adjacent squares. Pass the numbers in order, fill every square and finish on the last number. Drag backwards or tap the line to undo. In Endless, solve generated trays one after another for a growing score.",
   "controls": [
     {
       "input": "Drag / Arrow keys",
@@ -39,7 +39,7 @@
     },
     {
       "question": "Does every puzzle have a solution?",
-      "answer": "Yes. Every grid was generated from a complete path and checked with a solver: each of the 56 puzzles has exactly one solution."
+      "answer": "Yes. Every grid was generated from a complete path and checked with a solver: each of the 56 puzzles, and every Endless tray, has exactly one solution."
     },
     {
       "question": "Can I play with a keyboard?",
@@ -48,6 +48,10 @@
     {
       "question": "Does it save my progress?",
       "answer": "Yes. Your line, time and hints are saved in your browser as you play, and solved puzzles and best times are kept for every pack."
+    },
+    {
+      "question": "What is Endless mode?",
+      "answer": "Endless generates a new puzzle every time, starting on 5x5 trays and growing to 6x6 and 7x7 with fewer guiding numbers. Each tray is solver-checked to have exactly one solution. Your score grows with every tray solved (hints cost points) and your best run is saved."
     }
   ],
   "category": "Puzzle",

@@ -136,3 +136,18 @@ html[data-theme="light"] #keys-hint { color: rgba(70, 42, 16, .85); text-shadow:
   .pp-mode-text { display: none; }
   .pp-start-inner { gap: 9px; }
 }
+
+/* Endless ∞ (15/12/2026): quattro schede su una riga desktop, 2×2 telefono */
+.pp-start-inner { width: min(1080px, 100%); }
+@media (min-width: 561px) {
+  .pp-modes { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+}
+@media (max-width: 560px) {
+  .pp-modes > .pp-mode:first-child,
+  .pp-modes > .pp-mode:last-child:nth-child(even) { grid-column: auto; }
+}
+@media (max-width: 560px) {
+  /* quattro schede 2×2: via il testo, restano titolo e pulsanti (best nel record) */
+  .pp-mode-text { display: none; }
+  .pp-mode { padding: 11px 12px; gap: 7px; }
+}
