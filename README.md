@@ -1,2 +1,26 @@
-# number-path
+# Number Path
+
+▶ **[Play Number Path on PewPlay](https://www.pewplay.com/number-path/)** — free, in your browser, no download.
+
 Draw one line from 1 through every number in order and fill the whole grid. A free one-stroke logic puzzle with 56 levels, in your browser.
+
+## How to play
+
+Start on 1 and drag through adjacent squares. Pass the numbers in order, fill every square and finish on the last number. Drag backwards or tap the line to undo.
+
+| Input | Action |
+|---|---|
+| Drag / Arrow keys | Draw the line |
+| Tap the line / Backspace | Cut it back |
+| Hint button / H | Reveal the next squares |
+| Undo / Reset buttons | Step back or clear the line |
+| Esc / P | Pause |
+
+## Run it locally
+
+No build step: open `index.html` in a browser, or serve the folder with any static server.
+
+## License
+
+Made by [PewPlay](https://www.pewplay.com). Code under [MIT](LICENSE), artwork, sounds and texts under [CC BY 4.0](LICENSE-ASSETS).
+You can reuse it, also commercially, as long as you credit PewPlay: see [CREDITS.md](CREDITS.md).
