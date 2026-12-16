@@ -8,7 +8,6 @@
   <script src="ui/pewplay-theme.js"></script>
   <link rel="stylesheet" href="ui/pewplay-ui.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="ui/pewplay-estetica.css">
 </head>
 <body>
   <!-- Original PewPlay mark: enamel ribbon through numbered stones on paper tiles. -->
@@ -34,15 +33,28 @@
     <canvas id="game" role="img" aria-label="Wooden tray of paper tiles with black numbered stones. Drag from 1 through every number in order, filling every square exactly once."></canvas>
     <p id="sr-status" class="sr-only" aria-live="polite"></p>
 
-    <div id="hud" class="hidden">
-      <span id="hud-puzzle" class="chip">Small · Puzzle 1</span>
-      <span id="hud-time" class="chip">0:00</span>
-      <span id="hud-cells" class="chip">0/25 cells</span>
-      <span id="hud-next" class="chip">Next ● 1</span>
+    <div id="hud-mode" class="hidden">
+      <div class="mode-name" id="hud-puzzle">● Small · Puzzle 1</div>
+      <div class="mode-sub"><span id="hud-time">◷ 0:00</span> · one line, every square once</div>
     </div>
 
-    <div id="corner" class="hidden">
-      <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
+    <div id="scoreboard" class="hidden" aria-live="off">
+      <div class="sb-side left">
+        <div class="sb-name">Cells</div>
+        <div class="sb-score" id="hud-cells">0/25</div>
+      </div>
+      <div class="sb-mid"><span>FILL THE TRAY</span><span>NUMBERS IN ORDER</span></div>
+      <div class="sb-side right">
+        <div class="sb-name">Next</div>
+        <div class="sb-score" id="hud-next">● 1</div>
+      </div>
+    </div>
+
+    <div class="topbar">
+      <button id="btn-fullscreen" class="pp-iconbtn" type="button" aria-label="Enter fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-pause" class="pp-iconbtn hidden" type="button" aria-label="Pause">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
       </button>
       <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
@@ -65,7 +77,7 @@
           <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-path"/></svg>
           <div>
             <h1 id="start-title" class="pp-start-title">Number Path</h1>
-            <p class="pp-start-lead">Draw one enamel line from <strong>1</strong> through every number in order and fill the whole tray — no crossing, no skipping. 56 puzzles, each with exactly one solution — plus Endless ∞, fresh generated puzzles forever.</p>
+            <p class="pp-start-lead">Draw one enamel line from <strong>1</strong> through every number in order and fill the whole tray — no crossing, no skipping. 56 puzzles, each with exactly one solution — plus Endless ∞, fresh generated puzzles forever. The red button top-right is fullscreen.</p>
           </div>
         </header>
 
@@ -127,7 +139,7 @@
           <h1 id="ov-name" class="pp-title">Number Path</h1>
         </div>
         <p id="ov-text" class="pp-text"></p>
-        <div id="actions" class="pp-actions">
+        <div class="pp-actions">
           <button id="ov-primary" class="pp-btn primary" type="button">Resume</button>
           <button id="ov-secondary" class="pp-btn" type="button">Restart puzzle</button>
           <button id="ov-menu" class="pp-btn" type="button">Main menu</button>
@@ -138,6 +150,5 @@
 
   <script src="levels.js"></script>
   <script src="game.js"></script>
-  <script src="ui/pewplay-estetica.js"></script>
 </body>
 </html>

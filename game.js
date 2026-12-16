@@ -9,7 +9,8 @@
 //  vecchie chiavi number-path:pack/cur<p>/solved<p>/played/total/
 //  t<p>_<i>/muted con stessi formati.
 //  Nuovi: guscio pp-start/pp-panel + ui/ comune, tema chiaro/scuro,
-//  chip DOM (puzzle/tempo/caselle/prossimo numero), pulsanti DOM
+//  HUD DOM (modalita' alto-sinistra, Cells/Next grandi alto-centro,
+//  fullscreen rosso alto-destra), pulsanti DOM
 //  Undo/Hint/Reset, selettore puzzle con ✓ e best, Continue con
 //  autosave esatto, pausa vera congelata e automatica, mosse
 //  invalide spiegate, pointer capture e pointercancel, aria-live.
@@ -26,7 +27,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var canvas = $('game'), ctx = canvas.getContext('2d');
   var startEl = $('start'), overlayEl = $('overlay'), pickerEl = $('picker'),
-      hudEl = $('hud'), cornerEl = $('corner'), actionsEl = $('actions'),
+      hudEl = $('hud-mode'), scoreEl = $('scoreboard'), actionsEl = $('actions'),
       keysHint = $('keys-hint'), msgEl = $('msg'), srEl = $('sr-status');
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var PACKS = window.NPATH;
@@ -433,10 +434,10 @@
       ? '◆ Endless ∞ · Puzzle ' + runNo + ' · ' + runScore + ' pts'
       : MARKS[pack] + ' ' + PACKS[pack].name + ' · Puzzle ' + (G.idx + 1);
     $('hud-time').textContent = '◷ ' + fmt(G.t);
-    $('hud-cells').textContent = G.path.length + '/' + G.N + ' cells';
+    $('hud-cells').textContent = G.path.length + '/' + G.N;
     var nc = nextClue();
-    $('hud-next').textContent = G.won ? '✓ Solved'
-      : nc < G.clues.length ? 'Next ● ' + (nc + 1) : 'Fill the tray';
+    $('hud-next').textContent = G.won ? '✓'
+      : nc < G.clues.length ? '● ' + (nc + 1) : 'Fill!';
   }
   function refreshStart() {
     for (var p = 0; p < 3; p++) {
@@ -465,7 +466,7 @@
       (eb ? ' · Endless best ' + eb.score + ' pts' : '');
   }
   function showGameUi(on) {
-    [hudEl, cornerEl, actionsEl, keysHint].forEach(function (el) {
+    [hudEl, scoreEl, actionsEl, keysHint, $('btn-pause')].forEach(function (el) {
       el.classList.toggle('hidden', !on);
     });
   }
@@ -586,8 +587,10 @@
 
   // ── disegno ──
   function layout() {
-    var n = G.n, top = 66, bot = 104;
-    var cs = Math.floor(Math.min((W - 40) / n, (H - top - bot) / n, 96));
+    var n = G.n;
+    var top = W <= 640 ? 152 : (H <= 520 ? 84 : 122);
+    var bot = H <= 520 ? 72 : 118;
+    var cs = Math.floor(Math.min((W - 40) / n, (H - top - bot) / n, 100));
     cs = Math.max(28, cs);
     var bw = cs * n;
     geo = { cs: cs, bw: bw, x: Math.round((W - bw) / 2),
@@ -794,6 +797,7 @@
 
   document.addEventListener('keydown', function (e) {
     var code = e.code;
+    if (code === 'Escape' && fsElement()) return; // Esc esce dal fullscreen, niente pausa
     if (code === 'KeyM') { toggleSound(); return; }
     if (state === 'paused') {
       if (code === 'Escape' || code === 'KeyP') { e.preventDefault(); resume(); }
@@ -860,6 +864,32 @@
   });
   $('btn-pause').addEventListener('click', pause);
   $('btn-sound').addEventListener('click', toggleSound);
+
+  // ── fullscreen: pulsante rosso dentro il gioco, anche in menu ──
+  // Safari iPhone non ha il fullscreen degli elementi: pulsante nascosto.
+  // Se la richiesta viene rifiutata (iframe senza allowfullscreen) si nasconde.
+  var btnFs = $('btn-fullscreen');
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  btnFs.addEventListener('click', function () {
+    try {
+      var pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        var el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(function () { btnFs.classList.add('hidden'); });
+    } catch (err) { btnFs.classList.add('hidden'); }
+  });
   $('btn-undo').addEventListener('click', undo);
   $('btn-hint').addEventListener('click', hint);
   $('btn-reset').addEventListener('click', reset);
