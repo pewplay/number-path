@@ -1,9 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "Number Path",
-  "description": "Draw one line from 1 through every number in order and fill the whole grid. 56 puzzles plus Endless generated trays, free in your browser.",
-  "about": "Number Path is a calm one-stroke logic puzzle. The grid sits in a wooden tray of pressed paper tiles, a few of them marked with black numbered stones. Your job is to draw a single line that starts on 1, visits 2, 3, 4 and every other number in order, and ends on the last number after passing through every square exactly once.\n\nThe line follows your finger or mouse as a glossy enamel ribbon that slowly changes colour from start to finish. The tray fills the screen with no bars: the pack and clock sit top-left, your filled cells and the next number are big at the top centre, and the red button top-right switches to fullscreen. Drag back over it to erase, tap any part of it to cut it there, or use Undo for one step at a time. If you get stuck, Hint keeps the correct part of your line and adds the next few squares.\n\nThere are 56 hand-checked puzzles in three packs: Small 5x5 grids with plenty of numbers, Medium 6x6 grids, and Tricky 6x6 grids where fewer numbers guide the way. Your time is kept for each puzzle, every puzzle has exactly one solution, and your line is saved automatically so you can continue where you left off. A puzzle picker shows what you have solved and your best times.\n\nFinished all 56? Endless mode generates a fresh tray every time, growing from 5x5 to 6x6 to 7x7 with fewer numbers to guide you. Every generated puzzle is checked by a solver and has exactly one solution. Solve tray after tray, build your score and chase your best run.",
-  "howToPlay": "Start on 1 and drag through adjacent squares. Pass the numbers in order, fill every square and finish on the last number. The big counter at the top shows filled cells and the next number to reach. Drag backwards or tap the line to undo. In Endless, solve generated trays one after another for a growing score. The red button top-right is fullscreen.",
+  "seoTitle": "Number Path: One-Line Logic Puzzle Online",
+  "description": "Number Path is a free browser logic puzzle: draw one line through the numbers in order and fill the grid. 56 puzzles plus Endless mode.",
+  "about": "Number Path is a calm one-stroke logic puzzle. The grid sits in a wooden tray of pressed paper tiles, a few of them marked with black numbered stones. Your job is to draw a single line that starts on 1, visits 2, 3, 4 and every other number in order, and ends on the last number after passing through every square exactly once.\n\nThe line follows your finger or mouse as a glossy enamel ribbon that slowly changes colour from start to finish. The tray fills the screen: the pack and clock sit top-left, and your filled cells and the next number are big at the top centre. Drag back over it to erase, tap any part of it to cut it there, or use Undo for one step at a time. If you get stuck, Hint keeps the correct part of your line and adds the next few squares.\n\nThere are 56 hand-checked puzzles in three packs: Small 5x5 grids with plenty of numbers, Medium 6x6 grids, and Tricky 6x6 grids where fewer numbers guide the way. Your time is kept for each puzzle, every puzzle has exactly one solution, and your line is saved automatically so you can continue where you left off. A puzzle picker shows what you have solved and your best times.\n\nFinished all 56? Endless mode generates a fresh tray every time, growing from 5x5 to 6x6 to 7x7 with fewer numbers to guide you. Every generated puzzle is checked by a solver and has exactly one solution. Solve tray after tray, build your score and chase your best run.",
+  "howToPlay": "Number Path asks you to draw one continuous line that fills the whole grid. Start on 1 and drag through adjacent squares, visiting the numbers in order. The line must pass through every square exactly once and finish on the last number. The counter at the top shows filled cells and the next number.\n\nTo fix mistakes, drag backwards, tap the line to cut it there, or use Undo. Hint keeps the correct part of your line and adds a few squares. There are 56 puzzles in Small 5x5, Medium 6x6 and Tricky 6x6 packs, each with one solution and a saved time. Endless mode creates new trays that grow to 7x7, with your score rising for each one you solve. Hints cost points there.",
   "controls": [
     {
       "input": "Drag / Arrow keys",
@@ -37,6 +38,14 @@
     "Avoid cutting off a pocket of squares that you can never come back to."
   ],
   "faq": [
+    {
+      "question": "How do you play Number Path?",
+      "answer": "Draw a line from 1 through each numbered stone in sequence, covering every square on the way. It cannot use a square twice, and it must end on the highest number."
+    },
+    {
+      "question": "What are the tips for solving Number Path puzzles?",
+      "answer": "Plan early how you will reach corners and edges, which have fewer exits. Count the squares needed between two numbers, and avoid sealing off a pocket you cannot return to."
+    },
     {
       "question": "Is Number Path free to play?",
       "answer": "Yes. Number Path is free and runs in your browser on phones, tablets and computers, with no download or account."
